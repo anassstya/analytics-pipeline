@@ -1,0 +1,36 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: analytics-pipeline-rdb
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "localhost", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    ports:
+      - "5540:5540"
+
+  api:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: analytics-pipeline-api
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_ADDR: redis:6379
+
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
